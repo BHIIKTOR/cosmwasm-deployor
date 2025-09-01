@@ -1,0 +1,11 @@
+node_modules/
+
+# make sure we dont push test files
+configs/
+deployed/
+strategies/
+
+# no key pushing kek
+*.env.dev
+*.env.prod
+*.env.test
