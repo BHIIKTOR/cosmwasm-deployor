@@ -54,10 +54,10 @@ async function deployContract(
     address: walletInfo.address
   };
   const deploymentEngine = createDeploymentEngine(coreWalletInfo, "auto", gasLimit);
-  
+
   // Convert config to core format
   const coreConfig = convertToCore(config);
-  
+
   // Prepare deployment options
   const deploymentOptions: CoreDeploymentOptions = {
     storageConfig,
@@ -69,7 +69,7 @@ async function deployContract(
 
   // Deploy using core engine
   const result = await deploymentEngine.deployContract(coreConfig, deploymentOptions);
-  
+
   if (result.error) {
     throw new Error(`Deployment failed: ${result.error}`);
   }

@@ -315,6 +315,7 @@ export class UnifiedStorageManager {
 
   /**
    * Store deployment result
+   * Handles both two-phase (UPLOADED -> INSTANTIATED) and single-phase (direct INSTANTIATED) deployments
    */
   async storeDeploymentResult(result: ContractDeploymentResult): Promise<void> {
     if (result.phase === CoreDeploymentPhase.UPLOADED && result.codeId && result.uploadTxHash) {
@@ -330,12 +331,26 @@ export class UnifiedStorageManager {
       result.address &&
       result.instantiateTxHash
     ) {
-      // Update to instantiated (assumes uploaded phase already exists)
+      // Handle single-phase deployments: check if UPLOADED storage exists
+      const existingStorage = await this.loadContract(result.name);
+      
+      if (!existingStorage && result.codeId) {
+        // Single-phase deployment: create UPLOADED storage first, then update to INSTANTIATED
+        console.log(`📦 Single-phase deployment detected for ${result.name}, creating UPLOADED storage first`);
+        await this.createUploadedContract(
+          result.name,
+          result.wasmFile,
+          result.codeId,
+          result.uploadTxHash || 'unknown' // Single-phase might not have separate upload hash
+        );
+      }
+      
+      // Now update to instantiated (UPLOADED storage should exist)
       await this.updateToInstantiated(
         result.wasmFile,
         result.address,
         result.instantiateTxHash,
-        {} // initMsg would need to be passed separately
+        {} // initMsg will be empty for now - could be enhanced later to pass actual initMsg
       );
     }
   }

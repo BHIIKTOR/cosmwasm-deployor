@@ -1,6 +1,6 @@
 /**
  * Unified Wallet Management
- * 
+ *
  * This module consolidates wallet and client creation logic that was duplicated across
  * deployment-manager.ts, waterfall-deploy.ts, deploy-strategy.ts, and deploy.ts
  */
@@ -35,7 +35,7 @@ export interface WalletValidationResult {
 
 /**
  * Create wallet and client from mnemonic
- * 
+ *
  * @param config - Network configuration
  * @param mnemonic - Mnemonic phrase for wallet creation
  * @param options - Additional wallet creation options
@@ -47,7 +47,7 @@ export async function createWalletAndClient(
   options: WalletCreationOptions = {}
 ): Promise<WalletInfo> {
   const {
-    prefix = "thor",
+    prefix = process.env.ADDRESS_PREFIX,
     gasPrice = config.gasPrice || "0.02rune",
     gasMultiplier = 1.3,
     clientTimeout = 30000,
@@ -123,7 +123,7 @@ export async function createWalletAndClient(
 
 /**
  * Validate wallet connection and network status
- * 
+ *
  * @param walletInfo - Wallet information to validate
  * @param config - Network configuration for validation
  * @param logValidation - Whether to log validation steps
@@ -161,7 +161,7 @@ export async function validateWalletConnection(
     try {
       const balanceResult = await walletInfo.client.getBalance(walletInfo.address, "rune");
       balance = `${balanceResult.amount} ${balanceResult.denom}`;
-      
+
       if (logValidation) {
         console.log(`💰 Account balance: ${balance}`);
       }
@@ -185,7 +185,7 @@ export async function validateWalletConnection(
 
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
-    
+
     if (logValidation) {
       console.error(`❌ Wallet validation failed: ${errorMessage}`);
     }
@@ -199,7 +199,7 @@ export async function validateWalletConnection(
 
 /**
  * Get detailed account information
- * 
+ *
  * @param walletInfo - Wallet information
  * @param logInfo - Whether to log account info
  * @returns Promise resolving to account details
@@ -220,11 +220,11 @@ export async function getAccountInfo(
   try {
     // Get all balances
     const allBalances = await (walletInfo.client as any).getAllBalances?.(walletInfo.address) || [];
-    
+
     // Try to get account details
     let accountNumber: number | undefined;
     let sequence: number | undefined;
-    
+
     try {
       const account = await walletInfo.client.getAccount(walletInfo.address);
       if (account) {
@@ -264,7 +264,7 @@ export async function getAccountInfo(
 
 /**
  * Create multiple wallets for testing or multi-account deployments
- * 
+ *
  * @param config - Network configuration
  * @param mnemonics - Array of mnemonic phrases
  * @param options - Wallet creation options
@@ -276,7 +276,7 @@ export async function createMultipleWallets(
   options: WalletCreationOptions = {}
 ): Promise<WalletInfo[]> {
   const { logConnection = true } = options;
-  
+
   if (logConnection) {
     console.log(`🔧 Creating ${mnemonics.length} wallets...`);
   }
@@ -286,7 +286,7 @@ export async function createMultipleWallets(
       ...options,
       logConnection: logConnection && index === 0 // Only log for first wallet to reduce noise
     };
-    
+
     try {
       const walletInfo = await createWalletAndClient(config, mnemonic, walletOptions);
       if (logConnection && index > 0) {
@@ -377,12 +377,12 @@ export class WalletManager {
    */
   async validateAllWallets(config: NetworkConfig): Promise<Map<string, WalletValidationResult>> {
     const results = new Map<string, WalletValidationResult>();
-    
+
     for (const [name, walletInfo] of this.wallets) {
       const result = await validateWalletConnection(walletInfo, config, false);
       results.set(name, result);
     }
-    
+
     return results;
   }
 }
